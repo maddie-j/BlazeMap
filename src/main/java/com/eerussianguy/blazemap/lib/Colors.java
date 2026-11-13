@@ -1,8 +1,12 @@
 package com.eerussianguy.blazemap.lib;
 
 import java.awt.*;
+import java.awt.color.ColorSpace;
+import java.util.Collection;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 
 public class Colors {
     public static final int ALPHA = 0xFF000000;
@@ -15,6 +19,8 @@ public class Colors {
     public static final int WIDGET_BACKGROUND = 0xA0000000;
 
     protected static final Map<Integer, Float> darknessPointCache = new ConcurrentHashMap<Integer, Float>();
+
+    private static final ColorSpace LINEAR_RGB = ColorSpace.getInstance(ColorSpace.CS_LINEAR_RGB);
 
     public static int layerBlend(int bottom, int top) {
         if((top & ALPHA) == ALPHA) return top; // top is opaque, use top
@@ -171,5 +177,193 @@ public class Colors {
         int g = (int)((color >> 8) & 0xFF);
         int b = (int)((color) & 0xFF);
         return new int[] {a, r, g, b};
+    }
+
+
+    public static enum BMColorSpace {
+        RGB,
+        Linear,
+        OKLab
+    }
+
+    public static int avgTextureColors(TextureAtlasSprite texture) {
+        // Original
+        // return avgTexColor(texture, BMColorSpace.RGB);
+
+        // Linear RGB
+        // return avgTexColor(texture, BMColorSpace.Linear);
+
+        // OKLab
+        return avgTexColor(texture, BMColorSpace.OKLab);
+
+    }
+
+    public static int avgColors(Collection<Integer> colors) {
+        // Original
+        // return avgUsingCS(colors, BMColorSpace.RGB);
+
+        // Linear RGB
+        // return avgUsingCS(colors, BMColorSpace.Linear);
+
+        // OKLab
+        return avgUsingCS(colors, BMColorSpace.OKLab);
+
+    }
+
+    public static int avgTexColor(TextureAtlasSprite texture, BMColorSpace cs) {
+        int R = 0, G = 1, B = 2;
+
+        float[] rgb = new float[3];
+        float total = 0;
+
+        int w = texture.getWidth(), h = texture.getHeight();
+
+        for(int x = 0; x < w; x++) {
+            for(int y = 0; y < h; y++) {
+                int pR = 3, pG = 2, pB = 1;
+
+                float[] pixel = Colors.decomposeRGBA(texture.getPixelRGBA(0, x, y));
+
+                float alpha = pixel[0];
+                if(alpha < 0.05F) continue;
+
+                if (cs != BMColorSpace.RGB) {
+                    pixel = new float[] {pixel[pR], pixel[pG], pixel[pB]};
+                    pixel = LINEAR_RGB.fromRGB(pixel);
+
+                    if (cs == BMColorSpace.OKLab) {
+                        pixel = linRGB2OKLab(pixel);
+                    }
+
+                    pR = 0;
+                    pG = 1;
+                    pB = 2;
+                }
+
+                rgb[R] += (pixel[pR] * alpha);
+                rgb[G] += (pixel[pG] * alpha);
+                rgb[B] += (pixel[pB] * alpha);
+                total += alpha;
+            }
+        }
+
+        // prevent dumb math and division by zero early
+        if(total == 0) return 0;
+
+        rgb[R] /= total;
+        rgb[G] /= total;
+        rgb[B] /= total;
+
+        if (cs != BMColorSpace.RGB) {
+            if (cs == BMColorSpace.OKLab) {
+                rgb = OKLab2linRGB(rgb);
+            }
+
+            rgb = LINEAR_RGB.toRGB(rgb);
+        }
+
+        rgb[R] *= 255;
+        rgb[G] *= 255;
+        rgb[B] *= 255;
+
+        return 0xFF000000 | ((int)rgb[R] << 16) | ((int)rgb[G] << 8) | (int)rgb[B];
+    }
+
+    public static int avgUsingCS(Collection<Integer> colors, BMColorSpace cs) {
+        if (colors.size() == 1) return colors.iterator().next();
+
+        // Just for some syntactic sugar
+        int R = 0, G = 1, B = 2;
+
+        float[] rgb = new float[3];
+        float total = 0;
+
+        for (int color : colors) {
+            int pR = 1, pG = 2, pB = 3;
+
+            float[] pixel = Colors.decomposeRGBA(color);
+
+            float alpha = pixel[0];
+            if(alpha < 0.05F) continue;
+
+            if (cs != BMColorSpace.RGB) {
+                pixel = new float[] {pixel[pR], pixel[pG], pixel[pB]};
+                pixel = LINEAR_RGB.fromRGB(pixel);
+
+                if (cs == BMColorSpace.OKLab) {
+                    pixel = linRGB2OKLab(pixel);
+                }
+
+                pR = 0;
+                pG = 1;
+                pB = 2;
+            }
+
+            rgb[R] += (pixel[pR] * alpha);
+            rgb[G] += (pixel[pG] * alpha);
+            rgb[B] += (pixel[pB] * alpha);
+            total += alpha;
+        }
+
+        // prevent dumb math and division by zero early
+        if(total == 0) return 0;
+
+        rgb[R] /= total;
+        rgb[G] /= total;
+        rgb[B] /= total;
+
+        if (cs != BMColorSpace.RGB) {
+            if (cs == BMColorSpace.OKLab) {
+                rgb = OKLab2linRGB(rgb);
+            }
+
+            rgb = LINEAR_RGB.toRGB(rgb);
+        }
+
+        rgb[R] *= 255;
+        rgb[G] *= 255;
+        rgb[B] *= 255;
+
+        float a = (255 * total / (float)colors.size());
+
+        return ((int)a << 24) | ((int)rgb[R] << 16) | ((int)rgb[G] << 8) | (int)rgb[B];
+    }
+
+    // Reference: https://bottosson.github.io/posts/oklab/#converting-from-linear-srgb-to-oklab
+    public static float[] linRGB2OKLab(float[] color) {
+        int R = 0, G = 1, B = 2;
+
+        float l = 0.4122214708f * color[R] + 0.5363325363f * color[G] + 0.0514459929f * color[B];
+        float m = 0.2119034982f * color[R] + 0.6806995451f * color[G] + 0.1073969566f * color[B];
+        float s = 0.0883024619f * color[R] + 0.2817188376f * color[G] + 0.6299787005f * color[B];
+
+        l = (float)Math.cbrt(l);
+        m = (float)Math.cbrt(m);
+        s = (float)Math.cbrt(s);
+
+        return new float[] {
+            0.2104542553f * l + 0.7936177850f * m - 0.0040720468f * s,
+            1.9779984951f * l - 2.4285922050f * m + 0.4505937099f * s,
+            0.0259040371f * l + 0.7827717662f * m - 0.8086757660f * s,
+        };
+    }
+
+    // Reference: https://bottosson.github.io/posts/oklab/#converting-from-linear-srgb-to-oklab
+    public static float[] OKLab2linRGB(float[] color) {
+        int L = 0, a = 1, b = 2;
+
+        float l = color[L] + 0.3963377774f * color[a] + 0.2158037573f * color[b];
+        float m = color[L] - 0.1055613458f * color[a] - 0.0638541728f * color[b];
+        float s = color[L] - 0.0894841775f * color[a] - 1.2914855480f * color[b];
+
+        l = l * l * l;
+        m = m * m * m;
+        s = s * s * s;
+
+        return new float[]{
+            +4.0767416621f * l - 3.3077115913f * m + 0.2309699292f * s,
+            -1.2684380046f * l + 2.6097574011f * m - 0.3413193965f * s,
+            -0.0041960863f * l - 0.7034186147f * m + 1.7076147010f * s,
+        };
     }
 }

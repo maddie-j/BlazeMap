@@ -5,6 +5,7 @@ import java.util.function.IntFunction;
 import java.util.Queue;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.ArrayList;
 import java.util.HashMap;
 
 import net.minecraft.client.Minecraft;
@@ -174,8 +175,7 @@ public class BlockColorCollector extends ClientOnlyCollector<BlockColorMD> {
             }
 
             int flag = 0;
-            int r = 0, g = 0, b = 0;
-            float total = 0;
+            ArrayList<Integer> avgQuadColors = new ArrayList<>();
 
             for(BakedQuad quad : quads) {
                 if(quad.isTinted()) {
@@ -183,29 +183,10 @@ public class BlockColorCollector extends ClientOnlyCollector<BlockColorMD> {
                 }
 
                 var texture = quad.getSprite();
-                int w = texture.getWidth(), h = texture.getHeight();
-
-                for(int x = 0; x < w; x++) {
-                    for(int y = 0; y < h; y++) {
-                        var pixel = Colors.decomposeRGBA(texture.getPixelRGBA(0, x, y));
-                        float alpha = pixel[0];
-                        if(alpha < 0.05F) continue;
-                        r += (255 * pixel[3] * alpha);
-                        g += (255 * pixel[2] * alpha);
-                        b += (255 * pixel[1] * alpha);
-                        total += alpha;
-                    }
-                }
+                avgQuadColors.add(Colors.avgTextureColors(texture));
             }
 
-            // prevent dumb math and division by zero early
-            if(total == 0) return 0;
-
-            r /= total;
-            g /= total;
-            b /= total;
-
-            return flag | (r << 16) | (g << 8) | b;
+            return flag | (0x00FFFFFF & Colors.avgColors(avgQuadColors));
         });
     }
 
