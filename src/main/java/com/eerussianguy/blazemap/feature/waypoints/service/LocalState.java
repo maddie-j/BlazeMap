@@ -109,11 +109,11 @@ public class LocalState {
     }
 
     public boolean isBeamVisible() {
-        return inWorldVisibility.getOrInherit(parent::isInWorldVisible) && beamVisibility.getOrInherit(parent::isBeamVisible);
+        return beamVisibility.getOrInherit(parent::isBeamVisible);
     }
 
     public boolean isLabelVisible() {
-        return inWorldVisibility.getOrInherit(parent::isInWorldVisible) && labelVisibility.getOrInherit(parent::isLabelVisible);
+        return labelVisibility.getOrInherit(parent::isLabelVisible);
     }
 
     // =================================================================================================================
