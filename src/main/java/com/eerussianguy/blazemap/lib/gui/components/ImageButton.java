@@ -1,6 +1,7 @@
 package com.eerussianguy.blazemap.lib.gui.components;
 
 import java.util.function.IntConsumer;
+import java.util.function.IntPredicate;
 
 import net.minecraft.resources.ResourceLocation;
 
@@ -13,6 +14,9 @@ public class ImageButton extends BaseButton<ImageButton> {
     protected ResourceLocation background;
 
     public ImageButton(ResourceLocation background, int width, int height, IntConsumer function) {
+        this(background, width, height, button -> { function.accept(button); return true; });
+    }
+    public ImageButton(ResourceLocation background, int width, int height, IntPredicate function) {
         super(function);
         this.background = background;
         this.setSize(width, height);

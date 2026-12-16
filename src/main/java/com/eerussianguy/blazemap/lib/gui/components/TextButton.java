@@ -1,6 +1,7 @@
 package com.eerussianguy.blazemap.lib.gui.components;
 
 import java.util.function.IntConsumer;
+import java.util.function.IntPredicate;
 
 import org.lwjgl.glfw.GLFW;
 import net.minecraft.client.Minecraft;
@@ -18,6 +19,9 @@ public class TextButton extends BaseButton<TextButton> implements FocusableCompo
     protected final Component text;
 
     public TextButton(Component text, IntConsumer function) {
+        this(text, button -> { function.accept(button); return true; });
+    }
+    public TextButton(Component text, IntPredicate function) {
         super(function);
         this.text = text;
     }

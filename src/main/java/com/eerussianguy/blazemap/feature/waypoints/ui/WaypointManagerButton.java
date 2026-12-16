@@ -1,6 +1,7 @@
 package com.eerussianguy.blazemap.feature.waypoints.ui;
 
 import java.util.function.IntConsumer;
+import java.util.function.IntPredicate;
 
 import org.lwjgl.glfw.GLFW;
 
@@ -30,6 +31,9 @@ public class WaypointManagerButton extends ImageButton {
     // protected TranslatableComponent tooltip;
 
     public WaypointManagerButton(WaypointConfig waypoint, ResourceLocation background, String tooltip, IntConsumer function) {
+        this(waypoint, background, tooltip, button -> { function.accept(button); return true; });
+    }
+    public WaypointManagerButton(WaypointConfig waypoint, ResourceLocation background, String tooltip, IntPredicate function) {
         super(background, 8, 8, function);
         // super(background, GuiConst.DEFAULT_FONT_HEIGHT, GuiConst.DEFAULT_FONT_HEIGHT, function);
         this.waypoint = waypoint;
@@ -37,12 +41,12 @@ public class WaypointManagerButton extends ImageButton {
         this.addTooltip(Helpers.translate(tooltip));
     }
 
-    // TODO: Remove in favour of super
-    @Override
-    public void render(PoseStack stack, boolean hasMouse, int mouseX, int mouseY) {
-        RenderHelper.drawTexturedQuad(background, getTint(), stack, 0, 0, getWidth(), getHeight());
-        // RenderHelper.drawTexturedQuad(background, getTint(), stack, getPositionX(), getPositionY(), getWidth(), getHeight());
-    }
+    // // TODO: Remove in favour of super
+    // @Override
+    // public void render(PoseStack stack, boolean hasMouse, int mouseX, int mouseY) {
+    //     RenderHelper.drawTexturedQuad(background, getTint(), stack, 0, 0, getWidth(), getHeight());
+    //     // RenderHelper.drawTexturedQuad(background, getTint(), stack, getPositionX(), getPositionY(), getWidth(), getHeight());
+    // }
 
     // @Override
     // protected void renderTooltip(PoseStack stack, int mouseX, int mouseY, TooltipService service) {
@@ -86,28 +90,12 @@ public class WaypointManagerButton extends ImageButton {
 
         public Edit(Waypoint waypoint) {
             super(waypoint, EDIT, "blazemap.gui.button.edit_waypoint",
-                button -> {
-                boolean editing = openWaypointEditor(waypoint);
-
-                if (editing) {
-                    ComponentSounds.playOkSoundStatic();
-                } else {
-                    ComponentSounds.playDeniedSoundStatic();
-                }
-            });
+                button -> { return openWaypointEditor(waypoint); });
         }
 
         public Edit(WaypointGroup group) {
             super(group, EDIT, "blazemap.gui.button.edit_group",
-            button -> {
-                boolean editing = openGroupEditor(group);
-
-                if (editing) {
-                    ComponentSounds.playOkSoundStatic();
-                } else {
-                    ComponentSounds.playDeniedSoundStatic();
-                }
-            });
+                button -> { return openGroupEditor(group); });
         }
 
         private static boolean openWaypointEditor(Waypoint waypoint) {
@@ -124,15 +112,12 @@ public class WaypointManagerButton extends ImageButton {
 
         public Delete(WaypointTreeNode treeNode, WaypointConfig waypoint) {
             super(waypoint, REMOVE, "blazemap.gui.tooltip.confirm_delete", 
-                button -> {
-                    if(Screen.hasShiftDown()) {
-                        ComponentSounds.playOkSoundStatic();
-                        treeNode.delete();
-                        treeNode.updater.run();
-                    }
-                    else {
-                        ComponentSounds.playDeniedSoundStatic();
-                    }
+                button -> { // onClick
+                    if (!Screen.hasShiftDown()) { return false; }
+
+                    treeNode.delete();
+                    treeNode.updater.run();
+                    return true;
                 }
             );
         }
@@ -147,27 +132,21 @@ public class WaypointManagerButton extends ImageButton {
         protected static final ResourceLocation OFF_INHERITED = BlazeMap.resource("textures/gui/off_inherited.png");
 
         public MapVisibility(WaypointConfig waypoint) {
-            // super(waypoint, switch (waypoint.getState().getMapVisibility()) {
-            //     case TRUE -> Visibility.ON_OVERRIDE;
-            //     case FALSE -> Visibility.OFF_OVERRIDE;
-            //     case DEFAULT -> Visibility.ON_INHERITED;
-            // }, null, null));
+            super(waypoint, ON_INHERITED, "blazemap.gui.button.map_visibility_show",
+                button -> { // onClick
+                    int direction = switch(button) {
+                        case GLFW.GLFW_MOUSE_BUTTON_1 -> 1;
+                        case GLFW.GLFW_MOUSE_BUTTON_2 -> -1;
+                        default -> 0;
+                    };
 
-            super(waypoint, ON_INHERITED, "blazemap.gui.button.map_visibility_show", button -> {
-                int direction = switch(button) {
-                    case GLFW.GLFW_MOUSE_BUTTON_1 -> 1;
-                    case GLFW.GLFW_MOUSE_BUTTON_2 -> -1;
-                    default -> 0;
-                };
+                    if (direction == 0) { return false; }
 
-                if(direction == 0) {
-                    ComponentSounds.playDeniedSoundStatic();
-                } else {
-                    ComponentSounds.playOkSoundStatic();
                     LocalState state = waypoint.getState();
                     state.setMapVisibility(Helpers.cycle(state.getMapVisibility(), direction));
+                    return true;
                 }
-            });
+            );
 
             setBgFromState();
             setTooltipFromState();
@@ -222,21 +201,21 @@ public class WaypointManagerButton extends ImageButton {
 
         public WorldVisibility(WaypointConfig waypoint) {
 
-            super(waypoint, ON_INHERITED, "blazemap.gui.button.world_visibility_show", button -> {
-                int direction = switch(button) {
-                    case GLFW.GLFW_MOUSE_BUTTON_1 -> 1;
-                    case GLFW.GLFW_MOUSE_BUTTON_2 -> -1;
-                    default -> 0;
-                };
+            super(waypoint, ON_INHERITED, "blazemap.gui.button.world_visibility_show",
+                button -> {
+                    int direction = switch(button) {
+                        case GLFW.GLFW_MOUSE_BUTTON_1 -> 1;
+                        case GLFW.GLFW_MOUSE_BUTTON_2 -> -1;
+                        default -> 0;
+                    };
 
-                if(direction == 0) {
-                    ComponentSounds.playDeniedSoundStatic();
-                } else {
-                    ComponentSounds.playOkSoundStatic();
+                    if (direction == 0) { return false; }
+
                     LocalState state = waypoint.getState();
                     state.setInWorldVisibility(Helpers.cycle(state.getInWorldVisibility(), direction));
+                    return true;
                 }
-            });
+            );
 
             setBgFromState();
             setTooltipFromState();
