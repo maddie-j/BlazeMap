@@ -28,6 +28,11 @@ public class ImageButton extends BaseButton<ImageButton> {
 
     @Override
     public void render(PoseStack stack, boolean hasMouse, int mouseX, int mouseY) {
-        RenderHelper.drawTexturedQuad(background, getTint(), stack, 0, 0, getWidth(), getHeight());
+        RenderHelper.drawTexturedQuad(getBackground(), getTint(), stack, 0, 0, getWidth(), getHeight());
+    }
+
+    // Gets the background to render. Can be overridden by child classes if need to check for changes each frame
+    protected ResourceLocation getBackground() {
+        return this.background;
     }
 }

@@ -180,6 +180,22 @@ public class WaypointManagerButton extends ImageButton {
             };
         }
 
+        @Override
+        protected ResourceLocation getBackground() {
+            LocalState state = this.waypoint.getState();
+
+            // If default state, will need to check which "default" icon to show in case parent has been toggled
+            if (state.getMapVisibility() == InheritedBoolean.DEFAULT) {
+                if (state.isMapVisible()) {
+                    background = MapVisibility.ON_INHERITED;
+                } else {
+                    background = MapVisibility.OFF_INHERITED;
+                };
+            }
+
+            return this.background;
+        }
+
         private void setTooltipFromState() {
             LocalState state = this.waypoint.getState();
 
@@ -247,6 +263,22 @@ public class WaypointManagerButton extends ImageButton {
                     };
                 }
             };
+        }
+
+        @Override
+        protected ResourceLocation getBackground() {
+            LocalState state = this.waypoint.getState();
+
+            // If default state, will need to check which "default" icon to show in case parent has been toggled
+            if (state.getInWorldVisibility() == InheritedBoolean.DEFAULT) {
+                if (state.isInWorldVisible()) {
+                    background = MapVisibility.ON_INHERITED;
+                } else {
+                    background = MapVisibility.OFF_INHERITED;
+                };
+            }
+
+            return this.background;
         }
 
         private void setTooltipFromState() {
