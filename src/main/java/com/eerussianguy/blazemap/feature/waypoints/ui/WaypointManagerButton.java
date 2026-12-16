@@ -125,6 +125,16 @@ public class WaypointManagerButton extends ImageButton {
         // TODO: Override tooltip for the shift confirmation message
     }
 
+    public static class AddChild extends WaypointManagerButton {
+        protected static final ResourceLocation ADD = BlazeMap.resource("textures/gui/add.png");
+
+        public AddChild(WaypointTreeNode treeNode, WaypointGroup group) {
+            super(group, ADD, "blazemap.gui.button.add_waypoint",
+                button -> { return new WaypointEditorFragment(Helpers.getPlayer().blockPosition(), group).push(treeNode.updater); }
+            );
+        }
+    }
+
     public static class MapVisibility extends WaypointManagerButton {
         protected static final ResourceLocation ON_OVERRIDE = BlazeMap.resource("textures/gui/on.png");
         protected static final ResourceLocation ON_INHERITED = BlazeMap.resource("textures/gui/on_inherited.png");

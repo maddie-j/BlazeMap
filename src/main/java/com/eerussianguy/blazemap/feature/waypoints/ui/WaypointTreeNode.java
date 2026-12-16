@@ -92,6 +92,10 @@ public abstract class WaypointTreeNode extends BaseContainer<WaypointTreeNode> i
             buttonHolder.add(new WaypointManagerButton.Edit(group));
         }
 
+        if (group.management.canCreateChild) {
+            buttonHolder.add(new WaypointManagerButton.AddChild(this, group));
+        }
+
         this.positionButtons();
     }
 
