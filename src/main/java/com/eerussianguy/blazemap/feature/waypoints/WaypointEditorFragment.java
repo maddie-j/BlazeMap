@@ -11,6 +11,7 @@ import net.minecraft.world.level.Level;
 
 import com.eerussianguy.blazemap.BlazeMap;
 import com.eerussianguy.blazemap.api.BlazeMapReferences;
+import com.eerussianguy.blazemap.feature.waypoints.service.LocalState;
 import com.eerussianguy.blazemap.feature.waypoints.service.Waypoint;
 import com.eerussianguy.blazemap.feature.waypoints.service.WaypointGroup;
 import com.eerussianguy.blazemap.feature.waypoints.service.WaypointServiceClient;
@@ -28,6 +29,10 @@ public class WaypointEditorFragment extends BaseFragment {
     private final Waypoint waypoint;
     private final boolean creating;
     private WaypointGroup defaultGroup = null;
+
+    // TODO: Set up properly. This is temporary for testing
+    private String mapVisText;
+    private String worldVisText;
 
     public WaypointEditorFragment() {
         this(Minecraft.getInstance().player.blockPosition());
@@ -50,6 +55,10 @@ public class WaypointEditorFragment extends BaseFragment {
         super(Helpers.translate("blazemap.gui.waypoint_editor.title"));
         this.waypoint = waypoint;
         this.creating = creating;
+
+        // TODO: TMP for testing
+        mapVisText = String.format("Map: %s", this.waypoint.getState().getMapVisibility());
+        worldVisText = String.format("World: %s", this.waypoint.getState().getInWorldVisibility());
     }
 
     @Override
@@ -147,13 +156,26 @@ public class WaypointEditorFragment extends BaseFragment {
         });
 
 
-        // // VISIBILITY ===========================================================================================
-        // container.addRow(new SectionLabel("Visibility")).fill();
+        // VISIBILITY ===========================================================================================
+        container.addRow(new SectionLabel("Visibility")).fill();
 
-        // new TextButton(Helpers.translate("blazemap.gui.button.save"), button -> {
-        //     // TODO
-        // });
 
+        // TODO: TextComponent -> Helpers.translate
+        TextButton mapVis = new TextButton(new TextComponent(mapVisText), button -> {
+            LocalState state = waypoint.getState();
+            state.setMapVisibility(Helpers.cycle(state.getMapVisibility(), 1));
+            mapVisText = String.format("Map: %s", waypoint.getState().getMapVisibility());
+            // mapVis.updateText(new TextComponent(mapVisText));
+        });
+
+        // TODO: TextComponent -> Helpers.translate
+        TextButton worldVis = new TextButton(new TextComponent(worldVisText), button -> {
+            LocalState state = waypoint.getState();
+            state.setInWorldVisibility(Helpers.cycle(state.getInWorldVisibility(), 1));
+            worldVisText = String.format("World: %s", this.waypoint.getState().getInWorldVisibility());
+        });
+
+        container.addRow(mapVis, worldVis).setRelativeWidths(0.5f, 0.5f);
 
         // SUBMIT ======================================================================================================
         TextButton submit = new TextButton(Helpers.translate("blazemap.gui.button.save"), button -> {

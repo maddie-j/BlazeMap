@@ -83,8 +83,6 @@ public class WaypointManagerButton extends ImageButton {
     // }
 
 
-    // TODO: Fix doubled up sounds
-
     public static class Edit extends WaypointManagerButton {
         protected static final ResourceLocation EDIT = BlazeMap.resource("textures/gui/edit.png");
 
@@ -162,7 +160,6 @@ public class WaypointManagerButton extends ImageButton {
             setTooltipFromState();
         }
 
-        // TODO: Deal with updating when override state changes
         @Override
         public boolean onClick(int button) {
             boolean result = super.onClick(button);
@@ -247,7 +244,6 @@ public class WaypointManagerButton extends ImageButton {
             setTooltipFromState();
         }
 
-        // TODO: Deal with updating when override state changes
         @Override
         public boolean onClick(int button) {
             boolean result = super.onClick(button);

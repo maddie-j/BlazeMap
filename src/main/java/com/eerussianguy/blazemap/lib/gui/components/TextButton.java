@@ -9,6 +9,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.network.chat.Component;
 
 import com.eerussianguy.blazemap.lib.gui.core.BaseButton;
+import com.eerussianguy.blazemap.lib.gui.core.GuiConst;
 import com.eerussianguy.blazemap.lib.gui.trait.FocusableComponent;
 import com.eerussianguy.blazemap.lib.gui.trait.KeyboardControls;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -16,7 +17,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 public class TextButton extends BaseButton<TextButton> implements FocusableComponent, KeyboardControls {
     protected final Font font = Minecraft.getInstance().font;
 
-    protected final Component text;
+    protected Component text;
 
     public TextButton(Component text, IntConsumer function) {
         this(text, button -> { function.accept(button); return true; });
@@ -24,6 +25,8 @@ public class TextButton extends BaseButton<TextButton> implements FocusableCompo
     public TextButton(Component text, IntPredicate function) {
         super(function);
         this.text = text;
+        this.height = GuiConst.FONT_HEIGHT + GuiConst.DEFAULT_PADDING * 2;
+        this.width = font.width(text) + GuiConst.DEFAULT_PADDING * 2 + GuiConst.BORDER_WIDTH * 2;
     }
 
     @Override
@@ -47,5 +50,9 @@ public class TextButton extends BaseButton<TextButton> implements FocusableCompo
         }
 
         return false;
+    }
+
+    public void updateText(Component test) {
+        this.text = text;
     }
 }

@@ -28,4 +28,18 @@ public enum InheritedBoolean {
     public boolean isDirect() {
         return this != DEFAULT;
     }
+
+    @Override
+    public String toString() {
+        switch(this) {
+            case TRUE:
+                return "On";
+            case FALSE:
+                return "Off";
+            case DEFAULT:
+                return "Default";
+            default:
+                return null;
+        }
+    }
 }
