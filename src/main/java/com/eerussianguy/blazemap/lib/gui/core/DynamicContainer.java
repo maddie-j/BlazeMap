@@ -87,8 +87,10 @@ public class DynamicContainer extends BaseContainer<DynamicContainer> {
 
 
     // ------
-    // TODO: Make width calculations for each row happen at finalise time, in case those have been
-    //   changed externally
+    /**
+     * Once all elements have been added to the container, or after its contents have been adjusted
+     * (eg contents shown/hidden), call this function to calculate its final size + composition
+     */
     public DynamicContainer finalise() {
         // Calculate the final size based on absolute width/height components
         int componentWidth = 0;

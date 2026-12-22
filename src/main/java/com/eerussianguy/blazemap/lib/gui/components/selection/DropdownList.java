@@ -77,6 +77,11 @@ public class DropdownList<T> extends BaseComponent<DropdownList<T>> implements F
         return super.setSize(w, h);
     }
 
+    @Override
+    public DropdownList<T> setWidth(int w) {
+        return setSize(w, this.height);
+    }
+
     protected void spawnDropdown() {
         volatiles.add(list, getGlobalPositionX() + GuiConst.BORDER_WIDTH, getGlobalPositionY() + getHeight() - 1);
     }
