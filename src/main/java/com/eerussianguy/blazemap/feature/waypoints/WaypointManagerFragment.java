@@ -49,17 +49,13 @@ public class WaypointManagerFragment extends BaseFragment {
         model.setSelected(Helpers.levelOrThrow().dimension());
         container.addRow(dimensions).fill();
 
-        IconTabs tabs = new IconTabs().setSize(MANAGER_UI_WIDTH, 20).setLine(5, 5);
+        IconTabs tabs = new IconTabs().setSize(MANAGER_UI_WIDTH, 20).setLine(5, 5).setDynamicParent(container);
         container.addRow(tabs).fill();
 
-        // TODO: Toggle height based on visibility
         for(var pool : client.getPools()) {
             var pc = new PoolContainer(model, container::dismiss, pool);
             container.addRow(pc);
             tabs.add(pc);
-
-            // TMP
-            break;
         }
 
         container.finalise();

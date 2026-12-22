@@ -21,7 +21,6 @@ import com.eerussianguy.blazemap.lib.gui.core.EdgeReference;
 import com.eerussianguy.blazemap.lib.gui.core.GuiConst;
 import com.eerussianguy.blazemap.lib.gui.trait.BorderedComponent;
 import com.eerussianguy.blazemap.lib.gui.trait.ComponentSounds;
-import com.mojang.blaze3d.vertex.PoseStack;
 
 public abstract class WaypointTreeNode extends BaseContainer<WaypointTreeNode> implements Tree.TreeItem, BorderedComponent, ComponentSounds {
     protected static final ResourceLocation ADD = BlazeMap.resource("textures/gui/add.png");

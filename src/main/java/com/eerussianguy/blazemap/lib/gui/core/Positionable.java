@@ -35,6 +35,14 @@ public class Positionable<T extends Positionable<T>> {
         this.positionY = y;
         return (T) this;
     }
+    public T setPositionX(int x) {
+        this.positionX = x;
+        return (T) this;
+    }
+    public T setPositionY(int y) {
+        this.positionY = y;
+        return (T) this;
+    }
 
     public T move(int x, int y) {
         this.positionX += x;

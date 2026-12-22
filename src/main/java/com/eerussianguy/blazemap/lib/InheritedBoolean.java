@@ -29,13 +29,14 @@ public enum InheritedBoolean {
         return this != DEFAULT;
     }
 
+    // TODO: Make translate strings
     @Override
     public String toString() {
         switch(this) {
             case TRUE:
-                return "On";
+                return "Show";
             case FALSE:
-                return "Off";
+                return "Hide";
             case DEFAULT:
                 return "Default";
             default:

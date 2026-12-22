@@ -11,6 +11,7 @@ import net.minecraft.resources.ResourceLocation;
 import com.eerussianguy.blazemap.lib.Colors;
 import com.eerussianguy.blazemap.lib.RenderHelper;
 import com.eerussianguy.blazemap.lib.gui.core.BaseComponent;
+import com.eerussianguy.blazemap.lib.gui.core.DynamicContainer;
 import com.eerussianguy.blazemap.lib.gui.core.Positionable;
 import com.eerussianguy.blazemap.lib.gui.core.TooltipService;
 import com.eerussianguy.blazemap.lib.gui.trait.BorderedComponent;
@@ -19,6 +20,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 
 public class IconTabs extends BaseComponent<IconTabs> implements BorderedComponent, ComponentSounds, GuiEventListener {
     private final ArrayList<Tab> tabs = new ArrayList<>();
+    private DynamicContainer dynamicParent;
     private int size, grain, track;
     private int begin, end;
     private Tab active = null;
@@ -101,6 +103,15 @@ public class IconTabs extends BaseComponent<IconTabs> implements BorderedCompone
         }
     }
 
+    /**
+     * If parent component is a DynamicContainer, set that value here
+     * so that its size + row positioning can be recalculated when the tab changes
+     */
+    public IconTabs setDynamicParent(DynamicContainer parent) {
+        this.dynamicParent = parent;
+        return this;
+    }
+
     public IconTabs setLine(int begin, int end) {
         this.begin = begin;
         this.end = end;
@@ -139,6 +150,11 @@ public class IconTabs extends BaseComponent<IconTabs> implements BorderedCompone
         if(active != null) active.component.setVisible(false);
         tab.component.setVisible(true);
         active = tab;
+
+        // Update dynamic parent to recalculate its size + row positioning with new contents
+        if (dynamicParent != null) {
+            dynamicParent.finalise();
+        }
     }
 
     public interface TabComponent {

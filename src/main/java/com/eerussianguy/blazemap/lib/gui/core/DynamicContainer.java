@@ -1,6 +1,7 @@
 package com.eerussianguy.blazemap.lib.gui.core;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -9,6 +10,7 @@ import java.util.List;
 public class DynamicContainer extends BaseContainer<DynamicContainer> {
     // TODO: Fix overriding/typing/etc
     protected final List<RowContainer> rows = new ArrayList<>();
+    protected RowContainer bottomRow = null;
 
     protected int componentMargin;
     protected int padding;
@@ -63,9 +65,7 @@ public class DynamicContainer extends BaseContainer<DynamicContainer> {
     public RowContainer addRow(BaseComponent<?>... components) {
         RowContainer newRow = new RowContainer(this, components);
 
-        this.add(newRow.move(padding, componentHeight + padding));
-        growHeight(newRow.getHeight());
-
+        this.add(newRow.moveX(padding));
         return newRow;
     }
 
@@ -80,27 +80,32 @@ public class DynamicContainer extends BaseContainer<DynamicContainer> {
     public RowContainer addBottomRow(BaseComponent<?>... components) {
         RowContainer newRow = new RowContainer(this, components);
 
-        if (getInnerHeight() > componentHeight + newRow.getHeight()) {
-            componentHeight = getInnerHeight() - newRow.getHeight();
-        }
-
-        this.add(newRow.move(padding, componentHeight));
-        growHeight(newRow.getHeight());
-
+        this.bottomRow = newRow;
+        this.add(newRow.moveX(padding));
         return newRow;
     }
 
 
     // ------
-    // TODO: Make height calculations part of the finalisation to allow for expanding rows
     // TODO: Make width calculations for each row happen at finalise time, in case those have been
     //   changed externally
     public DynamicContainer finalise() {
-        // Calculate the final width based on absolute width components
+        // Calculate the final size based on absolute width/height components
         int componentWidth = 0;
-        for (RowContainer row: rows) {
-            if (row.isRelative()) continue;
+        this.componentHeight = padding;
 
+        for (RowContainer row: rows) {
+            // Handle row positioning
+            if (!row.isVisible()) continue;
+
+            if (row == this.bottomRow) {
+                growToBottomRow(row);
+            } else {
+                growHeight(row);
+            }
+
+            // Handle width spreads
+            if (row.isRelative()) continue;
 
             if (row.getIndependentWidth() > componentWidth) {
                 componentWidth = row.getIndependentWidth();
@@ -116,7 +121,7 @@ public class DynamicContainer extends BaseContainer<DynamicContainer> {
         }
 
         // Remove extra margin from container height, since no more rows to be added
-        componentHeight -= componentMargin;
+        this.componentHeight -= componentMargin;
 
         return this;
     }
@@ -146,6 +151,27 @@ public class DynamicContainer extends BaseContainer<DynamicContainer> {
      */
     private void growHeight(int size) {
         componentHeight = componentHeight + componentMargin + size;
+    }
+
+    /**
+     * Grow the height of the container to fit this additional component.
+     * @param row The row to be added into the container next
+     */
+    private void growHeight(RowContainer row) {
+        row.setPositionY(componentHeight);
+        growHeight(row.getHeight());
+    }
+
+    private void growToBottomRow(RowContainer row) {
+        // Grow to fill remaining height if baseHeight is set and not yet met
+        int rowHeight = row.getHeight();
+        if (getInnerHeight() > componentHeight + rowHeight) {
+            componentHeight = getInnerHeight() - rowHeight;
+        }
+
+        // Set row
+        row.setPositionY(componentHeight);
+        growHeight(rowHeight);
     }
 
     // ------------------------------------------------------------------------
@@ -179,6 +205,57 @@ public class DynamicContainer extends BaseContainer<DynamicContainer> {
             this.height = maxHeight;
         }
 
+        @Override
+        public boolean isVisible() {
+            if (!super.isVisible()) return false;
+
+            boolean anyChildVisible = false;
+            for (BaseComponent<?> child: renderables) {
+                if (child.isVisible()) {
+                    anyChildVisible = true;
+                    break;
+                }
+            }
+            return anyChildVisible;
+        }
+
+        /**
+         * Centres components horizontally in the row.
+         * Centred row cannot also be justified.
+         */
+        public RowContainer shouldCenter() {
+            this.isCentered = true;
+            this.isJustified = false;
+            return this;
+        }
+
+        /**
+         * Justifies components in the row, equally spacing them horizontally.
+         * Justified row cannot also be centred.
+         */
+        public RowContainer shouldJustify() {
+            this.isJustified = true;
+            this.isCentered = false;
+            return this;
+        }
+
+        /**
+         * Expands all child components equally to fill row.
+         * Syntactic sugar for setRelativeWidths(1).
+         * Also justifies row to try compensate for any rounding issues in widths.
+         */
+        public RowContainer fill() {
+            shouldJustify();
+
+            float[] relativeWidths = new float[this.size()];
+            Arrays.fill(relativeWidths, 1f/this.size());
+
+            return this.setRelativeWidths(relativeWidths);
+        }
+
+        /**
+         * Set exact widths for each child element in order
+         */
         public RowContainer setWidths(int... widths) {
             this.isRelative = false;
 
@@ -198,6 +275,10 @@ public class DynamicContainer extends BaseContainer<DynamicContainer> {
             return this;
         }
 
+        /**
+         * Set relative widths of each child component as a percentage of total widths.
+         * All values must be in range 0.0-1.0, and total must not exeed 1.0.
+         */
         public RowContainer setRelativeWidths(float... percents) {
             this.isRelative = true;
 
@@ -224,23 +305,12 @@ public class DynamicContainer extends BaseContainer<DynamicContainer> {
             return this;
         }
 
-        /**
-         * Syntactic sugar for setRelativeWidths(1)
-         */
-        public RowContainer fill() {
-            if (this.size() != 1) {
-                throw new IllegalArgumentException("fill() can only be used on rows containing a single element");
-            }
-
-            return this.setRelativeWidths(1);
-        }
-
         
         /**
          * When the parent container's width grows upon adding a new, bigger absolute-width row,
          * call this on any previous rows to update those with relatively-defined widths
          */
-        public RowContainer calculateRelativeWidths() {
+        protected RowContainer calculateRelativeWidths() {
             if (!this.isRelative) return this;
 
             int widthMinusMargins = parent.getInnerWidth() - parent.componentMargin * (this.size() - 1);
@@ -258,13 +328,7 @@ public class DynamicContainer extends BaseContainer<DynamicContainer> {
         }
 
 
-        public RowContainer shouldCenter() { 
-            this.isCentered = true;
-            this.isJustified = false;
-            return this;
-        }
-
-        public RowContainer centerRow() {
+        protected RowContainer centerRow() {
             if (!isCentered) return this;
             if (baseWidth >= parent.getInnerWidth()) return this;
 
@@ -285,15 +349,9 @@ public class DynamicContainer extends BaseContainer<DynamicContainer> {
             return this;
         }
 
-        
-        public RowContainer shouldJustify() { 
-            this.isJustified = true;
-            this.isCentered = false;
-            return this;
-        }
 
         // Note: This does not yet account for the remainder if the division isn't clean
-        public RowContainer justifyRow() {
+        protected RowContainer justifyRow() {
             if (!isJustified) return this;
             if (baseWidth >= parent.getInnerWidth()) return this;
 

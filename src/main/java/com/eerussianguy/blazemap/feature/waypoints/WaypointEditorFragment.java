@@ -198,7 +198,7 @@ public class WaypointEditorFragment extends BaseFragment {
             worldVis.updateText(Helpers.translate("blazemap.gui.button.world_visibility_fmt", state));
         });
 
-        container.addRow(mapVis, worldVis).setRelativeWidths(0.5f, 0.5f);
+        container.addRow(mapVis, worldVis).fill();
 
         // SUBMIT ======================================================================================================
         TextButton submit = new TextButton(Helpers.translate("blazemap.gui.button.save"), button -> {
