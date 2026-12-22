@@ -107,6 +107,8 @@ public class WaypointManagerButton extends ImageButton {
 
     public static class Delete extends WaypointManagerButton {
         protected static final ResourceLocation REMOVE = BlazeMap.resource("textures/gui/remove.png");
+        protected static final TranslatableComponent tooltipNeedConfirm = Helpers.translate("blazemap.gui.tooltip.confirm_delete");
+        protected static final TranslatableComponent tooltipDelete = Helpers.translate("blazemap.gui.button.delete");
 
         public Delete(WaypointTreeNode treeNode, WaypointConfig waypoint) {
             super(waypoint, REMOVE, "blazemap.gui.tooltip.confirm_delete", 
@@ -120,7 +122,21 @@ public class WaypointManagerButton extends ImageButton {
             );
         }
 
-        // TODO: Override tooltip for the shift confirmation message
+        @Override
+        protected void renderTooltip(PoseStack stack, int mouseX, int mouseY, TooltipService service) {
+            TranslatableComponent tooltip;
+            ChatFormatting style;
+
+            if (!Screen.hasShiftDown()) {
+                tooltip = tooltipNeedConfirm;
+                style = ChatFormatting.YELLOW;
+            } else {
+                tooltip = tooltipDelete;
+                style = ChatFormatting.RED;
+            }
+
+            service.drawTooltip(stack, mouseX, mouseY, tooltip.withStyle(style));
+        }
     }
 
     public static class AddChild extends WaypointManagerButton {
