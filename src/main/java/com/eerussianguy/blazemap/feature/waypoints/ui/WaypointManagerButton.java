@@ -148,7 +148,7 @@ public class WaypointManagerButton extends ImageButton {
                         default -> 0;
                     };
 
-                    if (direction == 0) { return false; }
+                    if (direction == 0) return false;
 
                     LocalState state = waypoint.getState();
                     state.setMapVisibility(Helpers.cycle(state.getMapVisibility(), direction));
@@ -232,7 +232,7 @@ public class WaypointManagerButton extends ImageButton {
                         default -> 0;
                     };
 
-                    if (direction == 0) { return false; }
+                    if (direction == 0) return false;
 
                     LocalState state = waypoint.getState();
                     state.setInWorldVisibility(Helpers.cycle(state.getInWorldVisibility(), direction));

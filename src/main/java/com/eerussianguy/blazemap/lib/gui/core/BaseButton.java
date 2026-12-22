@@ -13,6 +13,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 
 public abstract class BaseButton<T extends BaseButton<T>> extends BaseComponent<T> implements ComponentSounds, GuiEventListener {
     private final IntPredicate function;
+    private IntConsumer postClick;
     protected final ArrayList<Component> tooltips = new ArrayList<>();
 
     public BaseButton(IntConsumer function) {
@@ -32,7 +33,24 @@ public abstract class BaseButton<T extends BaseButton<T>> extends BaseComponent<
         } else {
             playDeniedSound();
         }
+
+        if (postClick != null) {
+            postClick.accept(button);
+        }
+
         return true;
+    }
+
+    /**
+     * Used to add an additional function that will always run after the onClick function.
+     * This function will always be run regardless of the outcome of the onClick function.
+     *
+     * This is designed primarily to allow for updates that change the button state,
+     * which cannot be accessed from a function passed during said button's construction,
+     * since the button doesn't yet exist to be accessed at that point.
+     */
+    public void addPostClickFunc(IntConsumer function) {
+        this.postClick = function;
     }
 
     @Override

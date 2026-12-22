@@ -2,9 +2,12 @@ package com.eerussianguy.blazemap.feature.waypoints;
 
 import java.util.function.Function;
 
+import org.lwjgl.glfw.GLFW;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.TextComponent;
+import net.minecraft.network.chat.TranslatableComponent;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
@@ -30,10 +33,6 @@ public class WaypointEditorFragment extends BaseFragment {
     private final boolean creating;
     private WaypointGroup defaultGroup = null;
 
-    // TODO: Set up properly. This is temporary for testing
-    private String mapVisText;
-    private String worldVisText;
-
     public WaypointEditorFragment() {
         this(Minecraft.getInstance().player.blockPosition());
     }
@@ -55,10 +54,6 @@ public class WaypointEditorFragment extends BaseFragment {
         super(Helpers.translate("blazemap.gui.waypoint_editor.title"));
         this.waypoint = waypoint;
         this.creating = creating;
-
-        // TODO: TMP for testing
-        mapVisText = String.format("Map: %s", this.waypoint.getState().getMapVisibility());
-        worldVisText = String.format("World: %s", this.waypoint.getState().getInWorldVisibility());
     }
 
     @Override
@@ -160,19 +155,47 @@ public class WaypointEditorFragment extends BaseFragment {
         container.addRow(new SectionLabel("Visibility")).fill();
 
 
-        // TODO: TextComponent -> Helpers.translate
-        TextButton mapVis = new TextButton(new TextComponent(mapVisText), button -> {
+        // Default button text upon dialog opening
+        TranslatableComponent mapVisText = Helpers.translate("blazemap.gui.button.map_visibility_fmt", waypoint.getState().getMapVisibility());
+        TranslatableComponent worldVisText = Helpers.translate("blazemap.gui.button.world_visibility_fmt", waypoint.getState().getInWorldVisibility());
+
+        TextButton mapVis = new TextButton(mapVisText, button -> {
+            int direction = switch(button) {
+                case GLFW.GLFW_MOUSE_BUTTON_1 -> 1;
+                case GLFW.GLFW_MOUSE_BUTTON_2 -> -1;
+                default -> 0;
+            };
+
+            if (direction == 0) return false;
+
             LocalState state = waypoint.getState();
-            state.setMapVisibility(Helpers.cycle(state.getMapVisibility(), 1));
-            mapVisText = String.format("Map: %s", waypoint.getState().getMapVisibility());
-            // mapVis.updateText(new TextComponent(mapVisText));
+            state.setMapVisibility(Helpers.cycle(state.getMapVisibility(), direction));
+            return true;
         });
 
-        // TODO: TextComponent -> Helpers.translate
-        TextButton worldVis = new TextButton(new TextComponent(worldVisText), button -> {
+        TextButton worldVis = new TextButton(worldVisText, button -> {
+            int direction = switch(button) {
+                case GLFW.GLFW_MOUSE_BUTTON_1 -> 1;
+                case GLFW.GLFW_MOUSE_BUTTON_2 -> -1;
+                default -> 0;
+            };
+
+            if (direction == 0) return false;
+
             LocalState state = waypoint.getState();
-            state.setInWorldVisibility(Helpers.cycle(state.getInWorldVisibility(), 1));
-            worldVisText = String.format("World: %s", this.waypoint.getState().getInWorldVisibility());
+            state.setInWorldVisibility(Helpers.cycle(state.getInWorldVisibility(), direction));
+            return true;
+        });
+
+        // Update button text after clicking to represent new state
+        mapVis.addPostClickFunc(button -> {
+            InheritedBoolean state = this.waypoint.getState().getMapVisibility();
+            mapVis.updateText(Helpers.translate("blazemap.gui.button.map_visibility_fmt", state));
+        });
+
+        worldVis.addPostClickFunc(button -> {
+            InheritedBoolean state = this.waypoint.getState().getInWorldVisibility();
+            worldVis.updateText(Helpers.translate("blazemap.gui.button.world_visibility_fmt", state));
         });
 
         container.addRow(mapVis, worldVis).setRelativeWidths(0.5f, 0.5f);

@@ -1,8 +1,11 @@
 package com.eerussianguy.blazemap.feature.waypoints;
 
+import org.lwjgl.glfw.GLFW;
+
 import com.eerussianguy.blazemap.feature.waypoints.service.LocalState;
 import com.eerussianguy.blazemap.feature.waypoints.service.WaypointGroup;
 import com.eerussianguy.blazemap.lib.Helpers;
+import com.eerussianguy.blazemap.lib.InheritedBoolean;
 import com.eerussianguy.blazemap.lib.ObjHolder;
 import com.eerussianguy.blazemap.lib.gui.components.SectionLabel;
 import com.eerussianguy.blazemap.lib.gui.components.TextButton;
@@ -12,23 +15,14 @@ import com.eerussianguy.blazemap.lib.gui.core.VolatileContainer;
 import com.eerussianguy.blazemap.lib.gui.fragment.BaseFragment;
 import com.eerussianguy.blazemap.lib.gui.fragment.FragmentContainer;
 
-import net.minecraft.network.chat.TextComponent;
+import net.minecraft.network.chat.TranslatableComponent;
 
 public class WaypointGroupEditorFragment extends BaseFragment {
     private final WaypointGroup group;
 
-    // TODO: Set up properly. This is temporary for testing
-    private String mapVisText;
-    private String worldVisText;
-
-
     public WaypointGroupEditorFragment(WaypointGroup group) {
         super(Helpers.translate("blazemap.gui.waypoint_group_editor.title"), true, false);
         this.group = group;
-
-        // TODO: TMP for testing
-        mapVisText = String.format("Map: %s", this.group.getState().getMapVisibility());
-        worldVisText = String.format("World: %s", this.group.getState().getInWorldVisibility());
     }
 
     @Override
@@ -50,19 +44,47 @@ public class WaypointGroupEditorFragment extends BaseFragment {
         container.addRow(new SectionLabel("Visibility")).fill();
 
 
-        // TODO: TextComponent -> Helpers.translate
-        TextButton mapVis = new TextButton(new TextComponent(mapVisText), button -> {
+        // Default button text upon dialog opening
+        TranslatableComponent mapVisText = Helpers.translate("blazemap.gui.button.map_visibility_fmt", group.getState().getMapVisibility());
+        TranslatableComponent worldVisText = Helpers.translate("blazemap.gui.button.world_visibility_fmt", group.getState().getInWorldVisibility());
+
+        TextButton mapVis = new TextButton(mapVisText, button -> {
+            int direction = switch(button) {
+                case GLFW.GLFW_MOUSE_BUTTON_1 -> 1;
+                case GLFW.GLFW_MOUSE_BUTTON_2 -> -1;
+                default -> 0;
+            };
+
+            if (direction == 0) return false;
+
             LocalState state = group.getState();
-            state.setMapVisibility(Helpers.cycle(state.getMapVisibility(), 1));
-            mapVisText = String.format("Map: %s", group.getState().getMapVisibility());
-            // mapVis.updateText(new TextComponent(mapVisText));
+            state.setMapVisibility(Helpers.cycle(state.getMapVisibility(), direction));
+            return true;
         });
 
-        // TODO: TextComponent -> Helpers.translate
-        TextButton worldVis = new TextButton(new TextComponent(worldVisText), button -> {
+        TextButton worldVis = new TextButton(worldVisText, button -> {
+            int direction = switch(button) {
+                case GLFW.GLFW_MOUSE_BUTTON_1 -> 1;
+                case GLFW.GLFW_MOUSE_BUTTON_2 -> -1;
+                default -> 0;
+            };
+
+            if (direction == 0) return false;
+
             LocalState state = group.getState();
-            state.setInWorldVisibility(Helpers.cycle(state.getInWorldVisibility(), 1));
-            worldVisText = String.format("World: %s", this.group.getState().getInWorldVisibility());
+            state.setInWorldVisibility(Helpers.cycle(state.getInWorldVisibility(), direction));
+            return true;
+        });
+
+        // Update button text after clicking to represent new state
+        mapVis.addPostClickFunc(button -> {
+            InheritedBoolean state = this.group.getState().getMapVisibility();
+            mapVis.updateText(Helpers.translate("blazemap.gui.button.map_visibility_fmt", state));
+        });
+
+        worldVis.addPostClickFunc(button -> {
+            InheritedBoolean state = this.group.getState().getInWorldVisibility();
+            worldVis.updateText(Helpers.translate("blazemap.gui.button.world_visibility_fmt", state));
         });
 
         container.addRow(mapVis, worldVis).setRelativeWidths(0.5f, 0.5f);

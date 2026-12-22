@@ -52,7 +52,7 @@ public class TextButton extends BaseButton<TextButton> implements FocusableCompo
         return false;
     }
 
-    public void updateText(Component test) {
+    public void updateText(Component text) {
         this.text = text;
     }
 }
