@@ -14,11 +14,9 @@ import com.eerussianguy.blazemap.feature.waypoints.service.WaypointConfig;
 import com.eerussianguy.blazemap.feature.waypoints.service.WaypointGroup;
 import com.eerussianguy.blazemap.lib.Helpers;
 import com.eerussianguy.blazemap.lib.InheritedBoolean;
-import com.eerussianguy.blazemap.lib.RenderHelper;
 import com.eerussianguy.blazemap.lib.gui.components.ImageButton;
 import com.eerussianguy.blazemap.lib.gui.core.GuiConst;
 import com.eerussianguy.blazemap.lib.gui.core.TooltipService;
-import com.eerussianguy.blazemap.lib.gui.trait.ComponentSounds;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import net.minecraft.ChatFormatting;
@@ -28,60 +26,15 @@ import net.minecraft.resources.ResourceLocation;
 
 public class WaypointManagerButton extends ImageButton {
     protected WaypointConfig waypoint;
-    // protected TranslatableComponent tooltip;
 
     public WaypointManagerButton(WaypointConfig waypoint, ResourceLocation background, String tooltip, IntConsumer function) {
         this(waypoint, background, tooltip, button -> { function.accept(button); return true; });
     }
     public WaypointManagerButton(WaypointConfig waypoint, ResourceLocation background, String tooltip, IntPredicate function) {
-        super(background, 8, 8, function);
-        // super(background, GuiConst.DEFAULT_FONT_HEIGHT, GuiConst.DEFAULT_FONT_HEIGHT, function);
+        super(background, GuiConst.FONT_HEIGHT, GuiConst.FONT_HEIGHT, function);
         this.waypoint = waypoint;
-        // this.tooltip = Helpers.translate(tooltip);
         this.addTooltip(Helpers.translate(tooltip));
     }
-
-    // // TODO: Remove in favour of super
-    // @Override
-    // public void render(PoseStack stack, boolean hasMouse, int mouseX, int mouseY) {
-    //     RenderHelper.drawTexturedQuad(background, getTint(), stack, 0, 0, getWidth(), getHeight());
-    //     // RenderHelper.drawTexturedQuad(background, getTint(), stack, getPositionX(), getPositionY(), getWidth(), getHeight());
-    // }
-
-    // @Override
-    // protected void renderTooltip(PoseStack stack, int mouseX, int mouseY, TooltipService service) {
-    //     // if(visibility.mouseIntercepts(mouseX, mouseY)) {
-    //     //     InheritedBoolean visible = state.getMapVisibility();
-    //     //     var tooltip = Helpers.translate(switch(visible) {
-    //     //         case TRUE -> "blazemap.gui.button.visibility_show";
-    //     //         case FALSE -> "blazemap.gui.button.visibility_hide";
-    //     //         case DEFAULT -> "blazemap.gui.button.visibility_default";
-    //     //     });
-    //     //     service.drawTooltip(stack, mouseX, mouseY, tooltip);
-    //     //     return;
-    //     // }
-
-    //     // if(isDeletable() && delete.mouseIntercepts(mouseX, mouseY)) {
-    //     //     var tooltip = Helpers.translate("blazemap.gui.button.delete");
-    //     //     if(!Screen.hasShiftDown()) {
-    //     //         service.drawTooltip(stack, mouseX, mouseY, tooltip, Helpers.translate("blazemap.gui.tooltip.confirm_delete").withStyle(ChatFormatting.YELLOW));
-    //     //     }
-    //     //     else {
-    //     //         service.drawTooltip(stack, mouseX, mouseY, tooltip.withStyle(ChatFormatting.RED));
-    //     //     }
-    //     //     return;
-    //     // }
-
-    //     // if(isEditable() && edit.mouseIntercepts(mouseX, mouseY)) {
-    //     //     service.drawTooltip(stack, mouseX, mouseY, Helpers.translate(editTooltip));
-    //     // }
-
-    //     if(this.mouseIntercepts(mouseX, mouseY)) {
-    //         service.drawTooltip(stack, mouseX, mouseY, this.tooltip);
-    //     }
-
-    // }
-
 
     public static class Edit extends WaypointManagerButton {
         protected static final ResourceLocation EDIT = BlazeMap.resource("textures/gui/edit.png");
@@ -231,7 +184,6 @@ public class WaypointManagerButton extends ImageButton {
 
     }
 
-    // TODO: Make more distinct from the above MapVisibility
     public static class WorldVisibility extends WaypointManagerButton {
         protected static final ResourceLocation ON_OVERRIDE = BlazeMap.resource("textures/gui/on.png");
         protected static final ResourceLocation ON_INHERITED = BlazeMap.resource("textures/gui/on_inherited.png");
