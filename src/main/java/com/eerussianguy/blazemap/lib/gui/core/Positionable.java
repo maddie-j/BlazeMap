@@ -101,11 +101,13 @@ public class Positionable<T extends Positionable<T>> {
     }
 
     public Positionable<T> setWidth(int size) {
-        return this.setSize(size, this.height);
+        width = size;
+        return this;
     }
 
     public Positionable<T> setHeight(int size) {
-        return this.setSize(this.width, size);
+        height = size;
+        return this;
     }
 
     /**

@@ -19,12 +19,12 @@ import com.eerussianguy.blazemap.lib.io.FormatVersion;
 
 public class WaypointSerialization {
     public static final Format<Map<ResourceKey<Level>, List<WaypointGroup>>> FORMAT
-        = new FormatSpec<>((byte) 0x00, new CurrentFormat())
+        = new FormatSpec<>((byte) 0x01, new V1())
+        .putOutdated((byte) 0x00, new OutdatedFormats.V0())
         .setLegacyLoader(OutdatedFormats.legacy)
         .freeze();
 
-
-    private static class CurrentFormat implements FormatVersion<Map<ResourceKey<Level>, List<WaypointGroup>>> {
+    private static class V1 implements FormatVersion<Map<ResourceKey<Level>, List<WaypointGroup>>> {
         @Override
         public void write(Map<ResourceKey<Level>, List<WaypointGroup>> data, MinecraftStreams.Output output) throws IOException {
             // Write non-empty dimensions
@@ -94,7 +94,51 @@ public class WaypointSerialization {
         }
     }
 
+
+
     private static class OutdatedFormats {
+        private static final class V0 implements FormatVersion.Outdated<Map<ResourceKey<Level>, List<WaypointGroup>>> {
+            @Override
+            public Map<ResourceKey<Level>, List<WaypointGroup>> read(MinecraftStreams.Input input) throws IOException {
+                Map<ResourceKey<Level>, List<WaypointGroup>> data = new HashMap<>();
+
+                // Read non-empty dimensions
+                input.readCollection(() -> {
+                    ResourceKey<Level> dimension = RegistryHelper.getDimension(input.readResourceLocation());
+                    ArrayList<WaypointGroup> groups = new ArrayList<>();
+                    data.put(dimension, groups);
+
+                    // Read groups in dimension
+                    input.readCollection(() -> {
+                        WaypointGroup group = WaypointGroup.make(input.readResourceLocation());
+                        if(group.isUserNamed()) {
+                            group.setUserGivenName(input.readUTF());
+                        }
+                        group.getState().deserializeVisibilityStateOld(input.readByte());
+                        groups.add(group);
+
+                        // Read waypoints in group
+                        input.readCollection(() -> {
+                            ResourceLocation waypointID = input.readResourceLocation();
+                            group.add(new Waypoint(
+                                waypointID,
+                                dimension,
+                                input.readBlockPos(),
+                                input.readUTF(),
+                                input.readResourceLocation(),
+                                input.readInt(),
+                                input.readFloat(),
+                                new LocalState(group.getState(), input.readByte())
+                            )
+                            );
+                        });
+                    });
+                });
+
+                return data;
+            }
+        }
+
         private static final FormatVersion.Outdated<Map<ResourceKey<Level>, List<WaypointGroup>>> legacy = input -> {
             Map<ResourceKey<Level>, List<WaypointGroup>> data = new HashMap<>();
             input.readCollection(() -> {

@@ -30,23 +30,40 @@ public class LocalState {
         this.parent = parent;
     }
 
-    // TODO: Stub
     public byte serializeVisibilityState() {
-        // Stubbed to match previous map-only behaviour
-        return (byte)mapVisibility.ordinal();
-        // -----
-
         // Pack the 4 visibility state variables into a byte, 2 bits per var
-        // return 0x00;
+        byte mapVis = (byte)mapVisibility.ordinal();
+        byte worldVis = (byte)inWorldVisibility.ordinal();
+        byte beamVis = (byte)beamVisibility.ordinal();
+        byte labelVis = (byte)labelVisibility.ordinal();
+
+        return (byte)(labelVis << 6 | beamVis << 4 | worldVis << 2 | mapVis) ;
     }
 
-    // TODO: Stub
     public void deserializeVisibilityState(byte state) {
-        // Stubbed to match previous map-only behaviour
-        this.mapVisibility = InheritedBoolean.values()[state];
-        // -----
-
         // Unpack byte
+        this.mapVisibility = InheritedBoolean.values()[state & 0x03];
+        this.inWorldVisibility = InheritedBoolean.values()[(state & 0x0C) >> 2];
+        this.beamVisibility = InheritedBoolean.values()[(state & 0x30) >> 4];
+        this.labelVisibility = InheritedBoolean.values()[(state & 0xC0) >> 6];
+
+        return;
+    }
+
+    /**
+     * The old method for WaypointSerialization.V0
+     */
+    @Deprecated
+    public byte serializeVisibilityStateOld() {
+        return (byte)mapVisibility.ordinal();
+    }
+
+    /**
+     * The old method for WaypointSerialization.V0
+     */
+    @Deprecated
+    public void deserializeVisibilityStateOld(byte state) {
+        this.mapVisibility = InheritedBoolean.values()[state];
         return;
     }
 
