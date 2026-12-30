@@ -187,62 +187,25 @@ public class Colors {
     }
 
     public static int avgTextureColors(TextureAtlasSprite texture) {
-        // Original
-        // return avgTexColor(texture, BMColorSpace.RGB);
-
-        // Linear RGB
-        // return avgTexColor(texture, BMColorSpace.Linear);
-
-        // OKLab
-        return avgTexColor(texture, BMColorSpace.OKLab);
-
-    }
-
-    public static int avgColors(Collection<Integer> colors) {
-        // Original
-        // return avgUsingCS(colors, BMColorSpace.RGB);
-
-        // Linear RGB
-        // return avgUsingCS(colors, BMColorSpace.Linear);
-
-        // OKLab
-        return avgUsingCS(colors, BMColorSpace.OKLab);
-
-    }
-
-    public static int avgTexColor(TextureAtlasSprite texture, BMColorSpace cs) {
-        int R = 0, G = 1, B = 2;
-
-        float[] rgb = new float[3];
+        float[] col = new float[3];
         float total = 0;
 
         int w = texture.getWidth(), h = texture.getHeight();
 
-        for(int x = 0; x < w; x++) {
-            for(int y = 0; y < h; y++) {
-                int pR = 3, pG = 2, pB = 1;
-
+        for(int y = 0; y < h; y++) {
+            for(int x = 0; x < w; x++) {
                 float[] pixel = Colors.decomposeRGBA(texture.getPixelRGBA(0, x, y));
 
                 float alpha = pixel[0];
                 if(alpha < 0.05F) continue;
 
-                if (cs != BMColorSpace.RGB) {
-                    pixel = new float[] {pixel[pR], pixel[pG], pixel[pB]};
-                    pixel = LINEAR_RGB.fromRGB(pixel);
+                // Convert into OKLab colour space
+                pixel = new float[] {pixel[3], pixel[2], pixel[1]};
+                pixel = sRGB2OKLab(pixel);
 
-                    if (cs == BMColorSpace.OKLab) {
-                        pixel = linRGB2OKLab(pixel);
-                    }
-
-                    pR = 0;
-                    pG = 1;
-                    pB = 2;
-                }
-
-                rgb[R] += (pixel[pR] * alpha);
-                rgb[G] += (pixel[pG] * alpha);
-                rgb[B] += (pixel[pB] * alpha);
+                col[0] += (pixel[0] * alpha);
+                col[1] += (pixel[1] * alpha);
+                col[2] += (pixel[2] * alpha);
                 total += alpha;
             }
         }
@@ -250,84 +213,77 @@ public class Colors {
         // prevent dumb math and division by zero early
         if(total == 0) return 0;
 
-        rgb[R] /= total;
-        rgb[G] /= total;
-        rgb[B] /= total;
+        col[0] /= total;
+        col[1] /= total;
+        col[2] /= total;
 
-        if (cs != BMColorSpace.RGB) {
-            if (cs == BMColorSpace.OKLab) {
-                rgb = OKLab2linRGB(rgb);
-            }
+        // Convert back into normal sRGB
+        col = OKLab2sRGB(col);
 
-            rgb = LINEAR_RGB.toRGB(rgb);
-        }
+        col[0] *= 255;
+        col[1] *= 255;
+        col[2] *= 255;
 
-        rgb[R] *= 255;
-        rgb[G] *= 255;
-        rgb[B] *= 255;
-
-        return 0xFF000000 | ((int)rgb[R] << 16) | ((int)rgb[G] << 8) | (int)rgb[B];
+        return 0xFF000000 | ((int)col[0] << 16) | ((int)col[1] << 8) | (int)col[2];
     }
 
-    public static int avgUsingCS(Collection<Integer> colors, BMColorSpace cs) {
+    public static int avgColors(Collection<Integer> colors) {
         if (colors.size() == 1) return colors.iterator().next();
 
-        // Just for some syntactic sugar
-        int R = 0, G = 1, B = 2;
-
-        float[] rgb = new float[3];
+        float[] col = new float[3];
         float total = 0;
 
         for (int color : colors) {
-            int pR = 1, pG = 2, pB = 3;
-
             float[] pixel = Colors.decomposeRGBA(color);
 
             float alpha = pixel[0];
             if(alpha < 0.05F) continue;
 
-            if (cs != BMColorSpace.RGB) {
-                pixel = new float[] {pixel[pR], pixel[pG], pixel[pB]};
-                pixel = LINEAR_RGB.fromRGB(pixel);
+            // Convert into OKLab colour space
+            pixel = new float[] {pixel[1], pixel[2], pixel[3]};
+            pixel = sRGB2OKLab(pixel);
 
-                if (cs == BMColorSpace.OKLab) {
-                    pixel = linRGB2OKLab(pixel);
-                }
-
-                pR = 0;
-                pG = 1;
-                pB = 2;
-            }
-
-            rgb[R] += (pixel[pR] * alpha);
-            rgb[G] += (pixel[pG] * alpha);
-            rgb[B] += (pixel[pB] * alpha);
+            col[0] += (pixel[0] * alpha);
+            col[1] += (pixel[1] * alpha);
+            col[2] += (pixel[2] * alpha);
             total += alpha;
         }
 
         // prevent dumb math and division by zero early
         if(total == 0) return 0;
 
-        rgb[R] /= total;
-        rgb[G] /= total;
-        rgb[B] /= total;
+        col[0] /= total;
+        col[1] /= total;
+        col[2] /= total;
 
-        if (cs != BMColorSpace.RGB) {
-            if (cs == BMColorSpace.OKLab) {
-                rgb = OKLab2linRGB(rgb);
-            }
+        // Convert back into normal sRGB
+        col = OKLab2sRGB(col);
 
-            rgb = LINEAR_RGB.toRGB(rgb);
-        }
-
-        rgb[R] *= 255;
-        rgb[G] *= 255;
-        rgb[B] *= 255;
+        col[0] *= 255;
+        col[1] *= 255;
+        col[2] *= 255;
 
         float a = (255 * total / (float)colors.size());
 
-        return ((int)a << 24) | ((int)rgb[R] << 16) | ((int)rgb[G] << 8) | (int)rgb[B];
+        return ((int)a << 24) | ((int)col[0] << 16) | ((int)col[1] << 8) | (int)col[2];
     }
+
+    public static float[] sRGB2OKLab(float[] pixel) {
+        // Convert into Linear RGB colour space
+        pixel = LINEAR_RGB.fromRGB(pixel);
+
+        // Convert into OKLab colour space
+        return linRGB2OKLab(pixel);
+    }
+
+    public static float[] OKLab2sRGB(float[] color) {
+        // Convert back into Linear RGB
+        color = OKLab2linRGB(color);
+
+        // Convert back into normal sRGB
+        return LINEAR_RGB.toRGB(color);
+    }
+
 
     // Reference: https://bottosson.github.io/posts/oklab/#converting-from-linear-srgb-to-oklab
     public static float[] linRGB2OKLab(float[] color) {
